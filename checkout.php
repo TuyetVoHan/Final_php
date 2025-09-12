@@ -48,7 +48,6 @@ foreach ($_SESSION['cart'] as $item) {
             <h2>Shipping Information</h2>
             <form action="actions/place_order.php" method="POST">
                 <p>Your order will be shipped to the address on file.</p>
-                <p><em>(In a real application, you would have a form here to enter shipping details.)</em></p>
                 
                 <input type="hidden" name="total_amount" value="<?php echo $cart_total; ?>">
                 

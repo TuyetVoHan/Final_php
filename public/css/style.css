@@ -909,3 +909,94 @@ main {
     white-space: nowrap;
   }
 }
+
+/* Kiểu cho nút "Out of Stock" trên trang index và books */
+.out-of-stock-btn {
+  display: inline-block;
+  padding: 8px 15px;
+  background-color: #7f8c8d; /* Màu xám */
+  color: white;
+  text-decoration: none;
+  border-radius: 4px;
+  border: none;
+  cursor: not-allowed; /* Biểu tượng con trỏ cấm */
+}
+
+/* Kiểu cho thông báo trên trang chi tiết sách */
+.out-of-stock-message {
+  margin-top: 20px;
+  padding: 15px;
+  background-color: #f2dede;
+  color: #a94442;
+  border: 1px solid #ebccd1;
+  border-radius: 5px;
+  font-weight: bold;
+  text-align: center;
+}
+
+.book-details-category {
+  font-size: 1.1em;
+  color: #777; /* Màu xám nhẹ */
+  margin-bottom: 20px;
+  margin-top: -10px; /* Kéo lên một chút cho gần tác giả hơn */
+}
+
+.book-details-category strong {
+  color: #333; /* Làm đậm chữ "Category:" */
+}
+
+/* =================================
+   ORDER DETAILS PAGE STYLING
+   ================================= */
+
+/* Làm cho mã đơn hàng trong bảng có thể nhấp được */
+.order-id-link {
+  font-weight: bold;
+  color: #337ab7;
+  text-decoration: none;
+}
+.order-id-link:hover {
+  text-decoration: underline;
+}
+
+.order-details-container {
+  background-color: #fff;
+  padding: 30px;
+  border-radius: 8px;
+  box-shadow: 0 2px 5px rgba(0, 0, 0, 0.1);
+}
+
+.order-meta {
+  border-bottom: 1px solid #eee;
+  padding-bottom: 20px;
+  margin-bottom: 30px;
+}
+
+.order-meta p {
+  margin: 5px 0;
+  font-size: 1.1em;
+}
+
+.back-link-container {
+  margin-top: 30px;
+}
+
+.btn-view {
+  display: inline-block;
+  padding: 5px 12px;
+  font-size: 0.9em;
+  font-weight: bold;
+  color: #fff;
+  background-color: #337ab7; /* Màu xanh dương chủ đạo */
+  border: 1px solid #337ab7;
+  border-radius: 4px;
+  text-decoration: none;
+  text-align: center;
+  transition: all 0.3s ease;
+}
+
+.btn-view:hover {
+  background-color: #286090;
+  border-color: #204d74;
+  transform: scale(1.05);
+}

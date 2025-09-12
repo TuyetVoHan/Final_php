@@ -25,11 +25,24 @@ function getAllBooks(PDO $pdo): array
         return []; // Return an empty array on error
     }
 }
+
+/**
+ * Gets a single book by its ID, including category name. (VERSION ĐÃ CẬP NHẬT)
+ *
+ * @param PDO $pdo The PDO connection object.
+ * @param int $id The ID of the book to retrieve.
+ * @return array|false An array with the book's data, or false if not found.
+ */
 function getBookById(PDO $pdo, int $id)
 {
     try {
-        // Prepare SQL statement to prevent SQL injection
-        $stmt = $pdo->prepare("SELECT * FROM books WHERE book_id = ?");
+        // Sử dụng LEFT JOIN để kết nối với bảng category và lấy tên danh mục
+        $stmt = $pdo->prepare("
+            SELECT b.*, c.name as category_name 
+            FROM books b
+            LEFT JOIN category c ON b.category_id = c.category_id
+            WHERE b.book_id = ?
+        ");
         $stmt->execute([$id]);
         return $stmt->fetch();
     } catch (PDOException $e) {
@@ -130,7 +143,7 @@ function getBooksByPage(PDO $pdo, int $limit, int $offset): array
 {
     try {
         // Sử dụng LIMIT và OFFSET để lấy đúng số lượng sách cho trang hiện tại
-        $stmt = $pdo->prepare("SELECT book_id, title, author, price, cover FROM books ORDER BY title ASC LIMIT :limit OFFSET :offset");
+        $stmt = $pdo->prepare("SELECT book_id, title, author, price, cover, quantity FROM books ORDER BY title ASC LIMIT :limit OFFSET :offset");
         
         // Gán các giá trị vào câu lệnh prepared statement
         $stmt->bindParam(':limit', $limit, PDO::PARAM_INT);
@@ -160,7 +173,7 @@ function getBestsellingBooks(PDO $pdo, int $limit = 8): array
         // 3. Kết nối với bảng `books` để lấy thông tin chi tiết của sách.
         // 4. Giới hạn số lượng sách trả về.
         $stmt = $pdo->prepare("
-            SELECT b.book_id, b.title, b.author, b.price, b.cover, SUM(oi.quantity) as total_sold
+            SELECT b.book_id, b.title, b.author, b.price, b.cover, b.quantity, SUM(oi.quantity) as total_sold
             FROM order_items oi
             JOIN books b ON oi.book_id = b.book_id
             GROUP BY oi.book_id

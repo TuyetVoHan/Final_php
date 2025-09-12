@@ -66,7 +66,7 @@ $cart_total = 0;
         </div>
 
     <?php else: ?>
-        <p>Your shopping cart is empty. <a href="index.php">Continue shopping</a>.</p>
+        <p>Your shopping cart is empty. <a href="books.php">Continue shopping</a>.</p>
     <?php endif; ?>
 
 </div>

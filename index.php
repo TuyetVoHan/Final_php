@@ -44,10 +44,14 @@ $bestselling_books = getBestsellingBooks($pdo, 8);
                             </a>
                         </p>
                         <p class="book-price">$<?php echo number_format($book['price'], 2); ?></p>
-                        <form action="actions/cart_add.php" method="POST" style="display:inline;">
-                            <input type="hidden" name="book_id" value="<?php echo htmlspecialchars($book['book_id']); ?>">
-                            <button type="submit" class="add-to-cart-btn">Add to Cart</button>
-                        </form>
+                        <?php if ($book['quantity'] > 0): ?>
+                            <form action="actions/cart_add.php" method="POST" style="display:inline;">
+                                <input type="hidden" name="book_id" value="<?php echo htmlspecialchars($book['book_id']); ?>">
+                                <button type="submit" class="add-to-cart-btn">Add to Cart</button>
+                            </form>
+                        <?php else: ?>
+                             <button class="out-of-stock-btn" disabled>Out of Stock</button>
+                        <?php endif; ?>
                     </div>
                 </div>
             <?php endforeach; ?>

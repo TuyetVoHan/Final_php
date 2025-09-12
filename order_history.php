@@ -1,5 +1,5 @@
 <?php
-// file: order_history.php
+// file: order_history.php (Đã cập nhật)
 require_once 'includes/db_connect.php';
 require_once 'includes/functions.php';
 require_once 'includes/header.php';
@@ -25,7 +25,7 @@ $orders = getOrdersByUserId($pdo, $_SESSION['user_id']);
                     <th>Date</th>
                     <th>Total</th>
                     <th>Status</th>
-                </tr>
+                    <th>Actions</th> </tr>
             </thead>
             <tbody>
                 <?php foreach ($orders as $order): ?>
@@ -37,6 +37,9 @@ $orders = getOrdersByUserId($pdo, $_SESSION['user_id']);
                             <span class="status-<?php echo strtolower(htmlspecialchars($order['status'])); ?>">
                                 <?php echo htmlspecialchars($order['status']); ?>
                             </span>
+                        </td>
+                        <td>
+                            <a href="order_details.php?id=<?php echo $order['order_id']; ?>" class="btn-view">View</a>
                         </td>
                     </tr>
                 <?php endforeach; ?>

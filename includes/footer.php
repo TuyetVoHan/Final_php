@@ -1,8 +1,8 @@
 
 </main> <footer>
     <div class="footer-content">
-        <p>&copy; <?php echo date("Y"); ?> Online Bookstore. All rights reserved.</p>
-        <p>A product for learning purposes.</p>
+        <p>&copy; <?php echo date("Y"); ?> Online Bookstore. Created by Cuong.</p>
+        <p>Final php</p>
     </div>
 </footer>
 
