@@ -192,57 +192,50 @@ function getBestsellingBooks(PDO $pdo, int $limit = 8): array
 }
 
 /**
- * Creates a new order and updates book stock within a transaction. (VERSION ĐÃ CẬP NHẬT)
+ * Creates a new order, including shipping details, and updates stock. (VERSION ĐÃ CẬP NHẬT)
  *
  * @param PDO $pdo The PDO connection object.
  * @param int $userId The ID of the user placing the order.
+ * @param array $shippingDetails An array with name, phone, and address.
  * @param array $cart The shopping cart session array.
  * @param float $total The total amount of the order.
  * @return int|false The new order ID on success, or false on failure.
  */
-function createOrder(PDO $pdo, int $userId, array $cart, float $total)
+function createOrder(PDO $pdo, int $userId, array $shippingDetails, array $cart, float $total)
 {
     try {
-        // Bắt đầu một transaction
         $pdo->beginTransaction();
 
-        // 1. Chèn vào bảng `orders`
-        $stmtOrder = $pdo->prepare("INSERT INTO orders (user_id, total, status) VALUES (?, ?, ?)");
-        $stmtOrder->execute([$userId, $total, 'Processing']);
+        // 1. Chèn vào bảng `orders`, bao gồm cả thông tin giao hàng
+        $stmtOrder = $pdo->prepare(
+            "INSERT INTO orders (user_id, shipping_name, shipping_phone, shipping_address, total, status) 
+             VALUES (?, ?, ?, ?, ?, ?)"
+        );
+        $stmtOrder->execute([
+            $userId,
+            $shippingDetails['name'],
+            $shippingDetails['phone'],
+            $shippingDetails['address'],
+            $total,
+            'Processing'
+        ]);
         
-        // Lấy ID của đơn hàng vừa được tạo
         $orderId = $pdo->lastInsertId();
 
         // Chuẩn bị các câu lệnh cho vòng lặp
         $stmtItems = $pdo->prepare("INSERT INTO order_items (order_id, book_id, quantity, price) VALUES (?, ?, ?, ?)");
-        
-        // ✅ CHUẨN BỊ CÂU LỆNH MỚI ĐỂ CẬP NHẬT KHO
         $stmtUpdateStock = $pdo->prepare("UPDATE books SET quantity = quantity - ? WHERE book_id = ?");
 
         // 2. Chèn từng sản phẩm vào `order_items` VÀ cập nhật kho
         foreach ($cart as $item) {
-            // Chèn vào chi tiết đơn hàng
-            $stmtItems->execute([
-                $orderId,
-                $item['id'],
-                $item['quantity'],
-                $item['price']
-            ]);
-
-            // THỰC THI LỆNH CẬP NHẬT SỐ LƯỢNG SÁCH TRONG KHO
-            $stmtUpdateStock->execute([
-                $item['quantity'],
-                $item['id']
-            ]);
+            $stmtItems->execute([$orderId, $item['id'], $item['quantity'], $item['price']]);
+            $stmtUpdateStock->execute([$item['quantity'], $item['id']]);
         }
 
-        // Nếu tất cả các bước trên thành công, commit transaction
         $pdo->commit();
-        
-        return $orderId; // Trả về ID đơn hàng nếu thành công
+        return $orderId;
 
     } catch (PDOException $e) {
-        // Nếu có bất kỳ lỗi nào, hủy bỏ tất cả các thay đổi
         $pdo->rollBack();
         error_log("Order creation failed: " . $e->getMessage());
         return false;
@@ -500,7 +493,7 @@ function getAllOrders(PDO $pdo): array
 }
 
 /**
- * Gets detailed information for a single order, including its items.
+ * Gets detailed information for a single order, including its items. (VERSION ĐÃ SỬA LỖI)
  *
  * @param PDO $pdo The PDO connection object.
  * @param int $orderId The ID of the order to retrieve.
@@ -510,7 +503,9 @@ function getOrderDetailsById(PDO $pdo, int $orderId)
 {
     // Lấy thông tin chính của đơn hàng và thông tin khách hàng
     $stmtDetails = $pdo->prepare("
-        SELECT o.*, u.name, u.email, u.phone, u.address
+        SELECT 
+            o.*,
+            u.email
         FROM orders o
         JOIN users u ON o.user_id = u.user_id
         WHERE o.order_id = ?
@@ -522,7 +517,7 @@ function getOrderDetailsById(PDO $pdo, int $orderId)
         return false;
     }
 
-    // Lấy các sản phẩm trong đơn hàng
+    // Lấy các sản phẩm trong đơn hàng (phần này giữ nguyên)
     $stmtItems = $pdo->prepare("
         SELECT oi.quantity, oi.price, b.title
         FROM order_items oi
@@ -635,4 +630,90 @@ function searchBooks(PDO $pdo, string $query): array
         error_log("Search query failed: " . $e->getMessage());
         return [];
     }
+}
+
+/**
+ * Checks if a user has purchased a specific book.
+ *
+ * @param PDO $pdo The PDO connection object.
+ * @param int $userId The user's ID.
+ * @param int $bookId The book's ID.
+ * @return bool True if the user has purchased the book, false otherwise.
+ */
+function hasUserPurchasedBook(PDO $pdo, int $userId, int $bookId): bool
+{
+    $stmt = $pdo->prepare("
+        SELECT COUNT(*)
+        FROM orders o
+        JOIN order_items oi ON o.order_id = oi.order_id
+        WHERE o.user_id = ? AND oi.book_id = ? AND o.status = 'Delivered'
+    ");
+    $stmt->execute([$userId, $bookId]);
+    return (int)$stmt->fetchColumn() > 0;
+}
+
+/**
+ * Gets all reviews for a specific book, including the user's name.
+ *
+ * @param PDO $pdo The PDO connection object.
+ * @param int $bookId The ID of the book.
+ * @return array An array of reviews.
+ */
+function getReviewsByBookId(PDO $pdo, int $bookId): array
+{
+    $stmt = $pdo->prepare("
+        SELECT r.rating, r.comment, r.created_at, u.name as user_name
+        FROM reviews r
+        JOIN users u ON r.user_id = u.user_id
+        WHERE r.book_id = ?
+        ORDER BY r.created_at DESC
+    ");
+    $stmt->execute([$bookId]);
+    return $stmt->fetchAll();
+}
+
+/**
+ * Adds a new review to the database.
+ *
+ * @param PDO $pdo The PDO connection object.
+ * @param int $bookId The book's ID.
+ * @param int $userId The user's ID.
+ * @param int $rating The rating (1-5).
+ * @param string $comment The user's comment.
+ * @return bool True on success, false on failure.
+ */
+function addReview(PDO $pdo, int $bookId, int $userId, int $rating, string $comment): bool
+{
+    try {
+        $stmt = $pdo->prepare("INSERT INTO reviews (book_id, user_id, rating, comment) VALUES (?, ?, ?, ?)");
+        return $stmt->execute([$bookId, $userId, $rating, $comment]);
+    } catch (PDOException $e) {
+        error_log("Add review failed: " . $e->getMessage());
+        return false;
+    }
+}
+
+/**
+ * Calculates the average rating and total review count for a book.
+ *
+ * @param PDO $pdo The PDO connection object.
+ * @param int $bookId The ID of the book.
+ * @return array An array containing 'avg_rating' and 'review_count'.
+ */
+function getAverageRatingByBookId(PDO $pdo, int $bookId): array
+{
+    $stmt = $pdo->prepare("
+        SELECT 
+            AVG(rating) as avg_rating, 
+            COUNT(review_id) as review_count 
+        FROM reviews 
+        WHERE book_id = ?
+    ");
+    $stmt->execute([$bookId]);
+    $result = $stmt->fetch();
+
+    return [
+        'avg_rating' => $result['avg_rating'] ?? 0,
+        'review_count' => $result['review_count'] ?? 0
+    ];
 }

@@ -1,5 +1,5 @@
 <?php
-// file: actions/place_order.php
+// file: actions/place_order.php (Đã cập nhật)
 session_start();
 require_once '../includes/db_connect.php';
 require_once '../includes/functions.php';
@@ -13,29 +13,29 @@ if (!isset($_SESSION['user_id']) || empty($_SESSION['cart'])) {
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     $userId = $_SESSION['user_id'];
     $cart = $_SESSION['cart'];
-    $total = (float)$_POST['total_amount']; // Lấy tổng tiền từ form
+    $total = (float)$_POST['total_amount'];
 
-    // Gọi hàm để tạo đơn hàng
-    $orderId = createOrder($pdo, $userId, $cart, $total);
+    // Thu thập thông tin giao hàng từ form
+    $shippingDetails = [
+        'name'    => $_POST['name'],
+        'phone'   => $_POST['phone'],
+        'address' => $_POST['address']
+    ];
+
+    // Gọi hàm để tạo đơn hàng với thông tin giao hàng
+    $orderId = createOrder($pdo, $userId, $shippingDetails, $cart, $total);
 
     if ($orderId) {
-        // Nếu thành công, xóa giỏ hàng
         unset($_SESSION['cart']);
-
-        // Lưu ID đơn hàng vào session để hiển thị trên trang thành công
         $_SESSION['last_order_id'] = $orderId;
-        
-        // Chuyển hướng đến trang thông báo thành công
         header('Location: ../success.php');
         exit();
     } else {
-        // Nếu thất bại, thông báo lỗi và quay lại trang checkout
         $_SESSION['error_message'] = 'There was an error placing your order. Please try again.';
         header('Location: ../checkout.php');
         exit();
     }
 } else {
-    // Nếu không phải là POST request, chuyển hướng về trang chủ
     header('Location: ../index.php');
     exit();
 }

@@ -49,10 +49,10 @@ $items = $orderData['items'];
         <div class="card">
             <div class="card-header"><h2>Customer & Status</h2></div>
             <div class="card-body">
-                <p><strong>Customer:</strong> <?php echo htmlspecialchars($details['name']); ?></p>
+                <p><strong>Customer Name:</strong> <?php echo htmlspecialchars($details['shipping_name']); ?></p>
                 <p><strong>Email:</strong> <?php echo htmlspecialchars($details['email']); ?></p>
-                <p><strong>Phone:</strong> <?php echo htmlspecialchars($details['phone']); ?></p>
-                <p><strong>Shipping Address:</strong> <?php echo nl2br(htmlspecialchars($details['address'])); ?></p>
+                <p><strong>Phone:</strong> <?php echo htmlspecialchars($details['shipping_phone']); ?></p>
+                <p><strong>Shipping Address:</strong> <?php echo nl2br(htmlspecialchars($details['shipping_address'])); ?></p>
                 <hr>
                 <form action="../../actions/admin_order_update.php" method="POST">
                     <input type="hidden" name="order_id" value="<?php echo $details['order_id']; ?>">

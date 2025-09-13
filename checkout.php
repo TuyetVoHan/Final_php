@@ -1,10 +1,11 @@
 <?php
-// file: checkout.php
-require_once 'includes/header.php'; // Header sẽ bắt đầu session
+// file: checkout.php (Đã cập nhật)
+require_once 'includes/db_connect.php';
+require_once 'includes/functions.php';
+require_once 'includes/header.php';
 
-// BẢO VỆ TRANG: Yêu cầu người dùng phải đăng nhập
+// Bảo vệ trang: Yêu cầu người dùng phải đăng nhập
 if (!isset($_SESSION['user_id'])) {
-    // Lưu lại trang hiện tại để có thể quay lại sau khi đăng nhập
     $_SESSION['redirect_url'] = 'checkout.php'; 
     $_SESSION['error_message'] = 'Please login to proceed to checkout.';
     header('Location: login.php');
@@ -17,7 +18,10 @@ if (empty($_SESSION['cart'])) {
     exit();
 }
 
-// Tính toán lại tổng tiền để đảm bảo chính xác
+// Lấy thông tin người dùng hiện tại để điền vào form
+$user = getUserById($pdo, $_SESSION['user_id']);
+
+// Tính tổng tiền giỏ hàng
 $cart_total = 0;
 foreach ($_SESSION['cart'] as $item) {
     $cart_total += $item['price'] * $item['quantity'];
@@ -28,6 +32,28 @@ foreach ($_SESSION['cart'] as $item) {
     <h1 class="page-title">Checkout</h1>
     
     <div class="checkout-layout">
+        <div class="shipping-info">
+            <h2>Shipping Information</h2>
+            <form action="actions/place_order.php" method="POST" class="checkout-form">
+                <div class="form-group">
+                    <label for="name">Full Name</label>
+                    <input type="text" id="name" name="name" class="form-control" value="<?php echo htmlspecialchars($user['name'] ?? ''); ?>" required>
+                </div>
+                <div class="form-group">
+                    <label for="phone">Phone Number</label>
+                    <input type="tel" id="phone" name="phone" class="form-control" value="<?php echo htmlspecialchars($user['phone'] ?? ''); ?>" required>
+                </div>
+                <div class="form-group">
+                    <label for="address">Shipping Address</label>
+                    <textarea id="address" name="address" class="form-control" rows="4" required><?php echo htmlspecialchars($user['address'] ?? ''); ?></textarea>
+                </div>
+                
+                <input type="hidden" name="total_amount" value="<?php echo $cart_total; ?>">
+                
+                <button type="submit" class="checkout-btn large">Place Order</button>
+            </form>
+        </div>
+
         <div class="order-summary">
             <h2>Order Summary</h2>
             <table class="summary-table">
@@ -42,17 +68,6 @@ foreach ($_SESSION['cart'] as $item) {
                     <td><strong>$<?php echo number_format($cart_total, 2); ?></strong></td>
                 </tr>
             </table>
-        </div>
-
-        <div class="shipping-info">
-            <h2>Shipping Information</h2>
-            <form action="actions/place_order.php" method="POST">
-                <p>Your order will be shipped to the address on file.</p>
-                
-                <input type="hidden" name="total_amount" value="<?php echo $cart_total; ?>">
-                
-                <button type="submit" class="checkout-btn large">Place Order</button>
-            </form>
         </div>
     </div>
 </div>
